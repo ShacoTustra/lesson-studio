@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Lesson Studio banner</title>
+<!-- README banner, rendered by scripts/capture-demo.mjs with the app's own background engine. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;800&family=Zen+Maru+Gothic:wght@700&display=block" />
+<style>
+  html, body { margin: 0; }
+  body { width: 1280px; height: 400px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #2a1a24; background: #fde8ef; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .left { position: absolute; left: 64px; top: 58px; width: 600px; }
+  .brand { display: flex; align-items: center; gap: 20px; }
+  .logo { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #ffb3c7, #f48fb1 45%, #b79cff); color: #fff;
+    font: 700 58px "Zen Maru Gothic", sans-serif; box-shadow: 0 14px 34px #a03a6655; position: relative; }
+  .logo::after { content: ""; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #ff3b4e; border: 4px solid #fff; }
+  h1 { margin: 0; font: 800 70px/1 Inter, sans-serif; letter-spacing: -0.02em; }
+  p { margin: 26px 0 0; font: 500 25px/1.4 Inter, sans-serif; color: #4a2f3d; }
+  .chips { display: flex; gap: 10px; margin-top: 26px; }
+  .chip { padding: 8px 16px; border-radius: 999px; background: #ffffffc9; font: 600 17px Inter, sans-serif; box-shadow: 0 4px 14px #a03a6622; }
+  .chip.jp { font-family: "Zen Maru Gothic", sans-serif; }
+  .shot { position: absolute; right: 54px; top: 46px; width: 540px; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
+    transform: rotate(2.5deg); box-shadow: 0 30px 70px #5a1a3a55, 0 0 0 6px #ffffffb0; }
+  .shot img { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+  <canvas width="1280" height="400"></canvas>
+  <div class="left">
+    <div class="brand"><div class="logo">学</div><h1>Lesson Studio</h1></div>
+    <p>Студия записи видеоуроков: учебник, камера и звук в одном красивом кадре</p>
+    <div class="chips"><span class="chip">macOS · Chrome</span><span class="chip">Open source · MIT</span><span class="chip jp">先生のために</span></div>
+  </div>
+  <div class="shot"><img src="/__demo/hero.jpg" alt="" /></div>
+  <script type="module">
+    import { Background } from '/src/backgrounds.js';
+    const c = document.querySelector('canvas');
+    const bg = new Background(1280, 400);
+    const s = { bg: { mode: 'aurora', palette: 'sakura', pattern: 'seigaiha', solid: '#fff', imageBlur: 0 } };
+    bg.draw(c.getContext('2d'), { t: 14, dt: 0.016, s, screen: null });
+    await document.fonts.ready;
+    await document.querySelector('img').decode();
+    window.__ready = true;
+  </script>
+</body>
+</html>

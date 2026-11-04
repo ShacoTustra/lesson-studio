@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Lesson Studio icon</title>
+<!-- App icon (1024×1024, macOS grid: 824px squircle), rendered by scripts/capture-demo.mjs. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&display=block" />
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { width: 1024px; height: 1024px; position: relative; }
+  .tile {
+    position: absolute; left: 100px; top: 100px; width: 824px; height: 824px; border-radius: 186px; overflow: hidden;
+    background: linear-gradient(150deg, #ffbfd0 0%, #f48fb1 46%, #b48cff 100%);
+    box-shadow: 0 22px 44px rgba(60, 10, 40, 0.28), inset 0 10px 30px rgba(255, 255, 255, 0.45), inset 0 -16px 40px rgba(90, 20, 80, 0.18);
+  }
+  .tile svg { position: absolute; right: -90px; bottom: -110px; width: 560px; opacity: 0.2; }
+  .glyph {
+    position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 30px;
+    font: 700 520px/1 "Zen Maru Gothic", sans-serif; color: #fff;
+    text-shadow: 0 16px 34px rgba(110, 20, 70, 0.35);
+  }
+  .rec {
+    position: absolute; right: 196px; top: 168px; width: 120px; height: 120px; border-radius: 50%;
+    background: #ff3b4e; border: 16px solid #fff; box-shadow: 0 10px 24px rgba(120, 10, 30, 0.35);
+  }
+</style>
+</head>
+<body>
+  <div class="tile">
+    <svg viewBox="-20 -20 40 40" aria-hidden="true"><path fill="#fff" d="M0-18c6-6 14 0 8 8 10-2 12 8 3 11 6 8-4 14-9 7-4 8-14 2-9-6-9-2-6-12 3-10-4-8 4-14 4-10z" /></svg>
+    <div class="glyph">学</div>
+  </div>
+  <div class="rec"></div>
+  <script>document.fonts.ready.then(() => (window.__ready = true));</script>
+</body>
+</html>

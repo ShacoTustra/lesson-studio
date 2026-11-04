@@ -1,0 +1,87 @@
+{
+  "name": "lesson-studio",
+  "productName": "Lesson Studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Студия записи видеоуроков: экран, камера и звук в одном красивом кадре",
+  "author": "ShacoTustra",
+  "license": "MIT",
+  "homepage": "https://github.com/ShacoTustra/lesson-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ShacoTustra/lesson-studio.git"
+  },
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "desktop": "npm run vendor && electron .",
+    "dist:mac": "npm run vendor && electron-builder --mac --publish never",
+    "dist:linux": "npm run vendor && electron-builder --linux --publish never",
+    "demo:capture": "node scripts/capture-demo.mjs"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "0.10.14",
+    "electron": "45.2.2",
+    "electron-builder": "26.18.0",
+    "playwright": "^1.57.0"
+  },
+  "build": {
+    "appId": "io.github.shacotustra.lessonstudio",
+    "productName": "Lesson Studio",
+    "copyright": "© 2026 Lesson Studio contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "src/**/*",
+      "vendor/**/*",
+      "electron/**/*",
+      "demo/mascot.js",
+      "demo/textbook.png",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "ru",
+      "en",
+      "en-US",
+      "ja"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "Камера нужна, чтобы показывать вас в кадре урока.",
+        "NSMicrophoneUsageDescription": "Микрофон нужен, чтобы записывать ваш голос.",
+        "NSAudioCaptureUsageDescription": "Доступ к звуку системы нужен, чтобы записывать звук с экрана, например аудирование."
+      }
+    },
+    "dmg": {
+      "title": "Lesson Studio",
+      "artifactName": "Lesson-Studio-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "build/icon.png",
+      "artifactName": "Lesson-Studio-${version}-linux-${arch}.${ext}"
+    }
+  }
+}

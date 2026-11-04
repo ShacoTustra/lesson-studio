@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson Studio</title>
+  <meta name="description" content="Студия записи видеоуроков: экран, камера, красивые фоны и звук в одном кадре" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">学</span>
+      <div>
+        <div class="brand-name">Lesson Studio</div>
+        <div class="brand-sub">экран · камера · звук в одном кадре</div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="btnRec" class="btn btn-rec" title="Начать / остановить запись (R)"><span class="dot"></span><span class="label">Запись</span><kbd>R</kbd></button>
+      <button id="btnPause" class="btn" disabled title="Пауза (пробел)"><span class="label">Пауза</span><kbd>␣</kbd></button>
+      <div id="timer" class="timer">00:00</div>
+      <button id="btnMarker" class="btn" disabled title="Отметить начало новой главы (M)">+ Глава <kbd>M</kbd></button>
+      <button id="btnPip" class="btn btn-ghost" title="Плавающий пульт поверх всех окон">Мини-пульт</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-col">
+      <div class="preview" id="preview">
+        <canvas id="stage" width="1920" height="1080"></canvas>
+        <div class="rec-badge" id="recBadge">● REC</div>
+        <div class="countdown" id="countdown"></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="seg" data-key="scene" role="group" aria-label="Сцена">
+          <button data-value="lesson">Урок <kbd>1</kbd></button>
+          <button data-value="screen">Только экран <kbd>2</kbd></button>
+          <button data-value="camera">Камера <kbd>3</kbd></button>
+          <button data-value="split">Пополам <kbd>4</kbd></button>
+        </div>
+        <div class="seg" data-key="tool" role="group" aria-label="Инструмент">
+          <button data-value="none" title="Колесо мыши — зум, перетаскивание — сдвиг">Рука <kbd>Esc</kbd></button>
+          <button data-value="laser">Лазер <kbd>L</kbd></button>
+          <button data-value="highlighter">Маркер <kbd>H</kbd></button>
+          <button data-value="pen">Ручка <kbd>D</kbd></button>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn btn-small" id="btnClear">Стереть <kbd>C</kbd></button>
+          <button class="btn btn-small" id="btnZoomReset">Зум 1× <kbd>0</kbd></button>
+          <button class="btn btn-small" id="btnTitle">Титр <kbd>T</kbd></button>
+        </div>
+      </div>
+      <p class="hint">Рисуйте и зумьте прямо на превью — всё попадёт в запись. Сцены переключаются плавно. Индикатор записи и обратный отсчёт видны только вам.</p>
+    </section>
+
+    <aside class="panel">
+      <details open class="card">
+        <summary>Источники</summary>
+        <div class="source-row">
+          <button class="btn source" id="btnScreen"><span class="ind"></span>Экран / окно</button>
+          <span class="source-info" id="screenInfo">не подключён</span>
+        </div>
+        <div class="source-row">
+          <button class="btn source" id="btnCam"><span class="ind"></span>Камера</button>
+          <select id="camSelect" aria-label="Камера"><option value="">по умолчанию</option></select>
+        </div>
+        <div class="source-row">
+          <button class="btn source" id="btnMic"><span class="ind"></span>Микрофон</button>
+          <select id="micSelect" aria-label="Микрофон"><option value="">по умолчанию</option></select>
+        </div>
+        <div class="source-row">
+          <button class="btn source" id="btnDemo" title="Нарисованный учебник и маскот вместо экрана и камеры">✨ Демо</button>
+          <span class="source-info">попробовать всё без камеры и доступа к экрану</span>
+        </div>
+        <label class="check"><input type="checkbox" data-key="audio.captureSystem" />
+          <span class="web-only">Звук вкладки (если делитесь вкладкой Chrome)</span>
+          <span class="desktop-only">Системный звук вместе с экраном</span>
+        </label>
+        <p class="note web-only">Делитесь <b>окном</b> учебника или <b>вкладкой</b> Chrome, а не всем экраном, иначе превью попадёт в запись «зеркальным коридором». Чтобы записать звук вкладки, отметьте «Поделиться звуком».</p>
+        <p class="note desktop-only">Выбирайте <b>окно</b> учебника, а не весь экран: так превью студии не попадёт в кадр. Системный звук на macOS работает через ScreenCaptureKit (macOS 13+).</p>
+      </details>
+
+      <details open class="card">
+        <summary>Камера <span class="badge" id="segStatus"></span></summary>
+        <div class="field"><span>Форма</span>
+          <div class="seg seg-full" data-key="cam.shape">
+            <button data-value="circle">Круг</button>
+            <button data-value="rounded">Карточка</button>
+            <button data-value="cutout">Без фона</button>
+          </div>
+        </div>
+        <div class="field"><span>Фон за человеком</span>
+          <div class="seg seg-full" data-key="cam.bg">
+            <button data-value="original">Как есть</button>
+            <button data-value="blur">Размыть</button>
+            <button data-value="theme">Цвет темы</button>
+          </div>
+        </div>
+        <div class="field"><span>Угол</span>
+          <div class="seg seg-full" data-key="cam.corner">
+            <button data-value="tl">↖</button>
+            <button data-value="tr">↗</button>
+            <button data-value="bl">↙</button>
+            <button data-value="br">↘</button>
+          </div>
+        </div>
+        <label class="field">Размер <output data-out="cam.size" data-format="px"></output>
+          <input type="range" data-key="cam.size" min="160" max="460" step="2" />
+        </label>
+        <label class="field">Приближение <output data-out="cam.zoom" data-format="x"></output>
+          <input type="range" data-key="cam.zoom" min="1" max="2.2" step="0.05" />
+        </label>
+        <div class="checks">
+          <label class="check" title="Привычно, как в зеркале, но надписи в кадре (книга, футболка) отразятся задом наперёд"><input type="checkbox" data-key="cam.mirror" /> Зеркально</label>
+          <label class="check"><input type="checkbox" data-key="cam.ring" /> Обводка / свечение</label>
+        </div>
+        <p class="note">«Без фона» и замена фона работают на нейросети MediaPipe прямо в браузере. При первом включении модель (~250 КБ) загружается из интернета.</p>
+      </details>
+
+      <details open class="card">
+        <summary>Фон</summary>
+        <div class="field"><span>Режим</span>
+          <div class="seg seg-full seg-wrap" data-key="bg.mode">
+            <button data-value="aurora" title="Мягко переливающийся градиент из палитры">Аврора</button>
+            <button data-value="adaptive" title="Цвета подбираются по содержимому экрана">Из экрана</button>
+            <button data-value="ambient" title="Размытое продолжение экрана, как ambient-режим YouTube">Амбиент</button>
+            <button data-value="solid">Цвет</button>
+            <button data-value="image">Картинка</button>
+          </div>
+        </div>
+        <div class="field"><span>Палитра</span>
+          <div class="swatches seg" data-key="bg.palette" id="paletteSwatches"></div>
+        </div>
+        <label class="field">Узор
+          <select data-key="bg.pattern">
+            <option value="none">без узора</option>
+            <option value="seigaiha">сэйгайха (волны)</option>
+            <option value="mizutama">мидзутама (горошек)</option>
+            <option value="genko">гэнко: тетрадь в клетку</option>
+          </select>
+        </label>
+        <div class="field-row">
+          <label class="field">Цвет <input type="color" data-key="bg.solid" /></label>
+          <label class="btn btn-small file-btn">Загрузить картинку<input type="file" id="bgFile" accept="image/*" hidden /></label>
+        </div>
+        <label class="field">Размытие картинки <output data-out="bg.imageBlur" data-format="px"></output>
+          <input type="range" data-key="bg.imageBlur" min="0" max="40" step="1" />
+        </label>
+      </details>
+
+      <details class="card">
+        <summary>Карточка экрана</summary>
+        <label class="field">Отступ от краёв <output data-out="card.padding" data-format="px"></output>
+          <input type="range" data-key="card.padding" min="0" max="140" step="2" />
+        </label>
+        <label class="field">Скругление <output data-out="card.radius" data-format="px"></output>
+          <input type="range" data-key="card.radius" min="0" max="48" step="1" />
+        </label>
+        <label class="check"><input type="checkbox" data-key="card.shadow" /> Тень</label>
+      </details>
+
+      <details open class="card">
+        <summary>Звук</summary>
+        <div class="mixer-row">
+          <span>Микрофон</span>
+          <input type="range" data-key="audio.micGain" min="0" max="2" step="0.01" />
+          <div class="meter"><i id="meterMic"></i></div>
+        </div>
+        <div class="mixer-row">
+          <span>Звук экрана</span>
+          <input type="range" data-key="audio.screenGain" min="0" max="2" step="0.01" />
+          <div class="meter"><i id="meterScreen"></i></div>
+        </div>
+        <div class="mixer-row">
+          <span>Плеер</span>
+          <input type="range" data-key="audio.playerGain" min="0" max="2" step="0.01" />
+          <div class="meter"><i id="meterPlayer"></i></div>
+        </div>
+        <div class="mixer-row master">
+          <span>Итог</span>
+          <span></span>
+          <div class="meter"><i id="meterMaster"></i></div>
+        </div>
+        <div class="checks">
+          <label class="check" title="Срез низких частот + мягкий компрессор"><input type="checkbox" data-key="audio.enhance" /> Улучшить голос</label>
+          <label class="check"><input type="checkbox" data-key="audio.noiseSuppression" /> Шумоподавление</label>
+          <label class="check" title="Включайте, если пишете без наушников"><input type="checkbox" data-key="audio.echoCancellation" /> Эхоподавление</label>
+        </div>
+      </details>
+
+      <details open class="card">
+        <summary>Аудирование</summary>
+        <div class="field-row">
+          <label class="btn btn-small file-btn">Открыть аудиофайл<input type="file" id="playerFile" accept="audio/*" hidden /></label>
+          <span class="muted ellipsis" id="playerName">файл не выбран</span>
+        </div>
+        <div class="player-controls">
+          <button class="btn btn-small" id="plBack">−5 с <kbd>[</kbd></button>
+          <button class="btn btn-small" id="plPlay">▶ Play <kbd>P</kbd></button>
+          <button class="btn btn-small" id="plFwd">+5 с <kbd>]</kbd></button>
+          <select id="plRate" aria-label="Скорость">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="0.9">0.9×</option>
+            <option value="1" selected>1×</option>
+          </select>
+        </div>
+        <input type="range" id="plSeek" min="0" max="1000" value="0" aria-label="Позиция" />
+        <div class="muted small" id="plTime">0:00 / 0:00</div>
+        <label class="check"><input type="checkbox" data-key="audio.monitor" /> Слышать плеер в наушниках/колонках</label>
+        <p class="note">Звук плеера идёт в запись напрямую, без захвата системного звука. Замедление сохраняет высоту голоса. Если включён микрофон, слушайте в наушниках, иначе в записи будет эхо.</p>
+      </details>
+
+      <details open class="card">
+        <summary>Титры</summary>
+        <label class="field">Заголовок <input type="text" data-key="overlay.title" /></label>
+        <label class="field">Подзаголовок <input type="text" data-key="overlay.subtitle" /></label>
+        <label class="field">Подпись канала (в углу, пусто = нет) <input type="text" data-key="overlay.channel" placeholder="@my_nihongo" /></label>
+      </details>
+
+      <details open class="card">
+        <summary>Запись</summary>
+        <div class="field-row">
+          <label class="field">Качество
+            <select data-key="rec.bitrate" data-type="number">
+              <option value="8">стандарт · 8 Мбит/с</option>
+              <option value="12">высокое · 12 Мбит/с</option>
+              <option value="20">максимум · 20 Мбит/с</option>
+            </select>
+          </label>
+          <label class="field">Кадры
+            <select data-key="rec.fps" data-type="number">
+              <option value="30">30 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </label>
+        </div>
+        <label class="check web-only"><input type="checkbox" data-key="rec.toDisk" /> Писать сразу в файл на диске (надёжно для длинных записей)</label>
+        <div class="field-row desktop-only">
+          <span class="muted small" style="flex:1">Записи сохраняются сами в «Фильмы → Lesson Studio»</span>
+          <button class="btn btn-small" id="btnRecFolder">Открыть папку</button>
+        </div>
+        <div class="muted small" id="formatInfo"></div>
+      </details>
+
+      <details open class="card">
+        <summary>Главы для YouTube</summary>
+        <ol class="chapters" id="chapters"></ol>
+        <div class="muted small" id="chapterWarn"></div>
+        <button class="btn btn-small" id="btnCopyChapters" disabled>Скопировать для описания</button>
+      </details>
+
+      <details class="card">
+        <summary>Горячие клавиши</summary>
+        <dl class="keys">
+          <dt><kbd>R</kbd></dt><dd>старт / стоп записи</dd>
+          <dt><kbd>␣</kbd></dt><dd>пауза</dd>
+          <dt><kbd>M</kbd></dt><dd>новая глава</dd>
+          <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>сцены</dd>
+          <dt><kbd>T</kbd></dt><dd>показать / скрыть титр</dd>
+          <dt><kbd>L</kbd> <kbd>H</kbd> <kbd>D</kbd></dt><dd>лазер, маркер, ручка</dd>
+          <dt><kbd>C</kbd> / <kbd>Esc</kbd></dt><dd>стереть / выключить инструмент</dd>
+          <dt><kbd>0</kbd></dt><dd>сбросить зум</dd>
+          <dt><kbd>P</kbd> <kbd>[</kbd> <kbd>]</kbd></dt><dd>плеер: play, −5 с, +5 с</dd>
+        </dl>
+        <p class="note">Клавиши работают при любой раскладке (рус/англ/яп), когда фокус в этом окне или в мини-пульте.</p>
+        <div class="desktop-only">
+          <p class="note"><b>Глобальные</b> — работают, даже когда открыт учебник:</p>
+          <dl class="keys">
+            <dt><kbd>⌥⇧R</kbd></dt><dd>старт / стоп записи</dd>
+            <dt><kbd>⌥⇧P</kbd></dt><dd>пауза</dd>
+            <dt><kbd>⌥⇧M</kbd></dt><dd>новая глава</dd>
+            <dt><kbd>⌥⇧1</kbd>–<kbd>4</kbd></dt><dd>сцены</dd>
+            <dt><kbd>⌥⇧T</kbd></dt><dd>титр</dd>
+            <dt><kbd>⌥⇧A</kbd></dt><dd>плеер аудирования</dd>
+          </dl>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <div class="picker" id="picker" hidden>
+    <div class="picker-card" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+      <header class="picker-head">
+        <h2 id="pickerTitle">Что показать в уроке?</h2>
+        <div class="seg" id="pickerTabs">
+          <button data-value="window" class="active">Окна</button>
+          <button data-value="screen">Экраны</button>
+        </div>
+      </header>
+      <div class="picker-grid" id="pickerGrid"></div>
+      <footer class="picker-foot">
+        <span class="muted small">Совет: выберите окно с учебником, а не весь экран.</span>
+        <button class="btn" id="pickerCancel">Отмена <kbd>Esc</kbd></button>
+      </footer>
+    </div>
+  </div>
+
+  <audio id="player" preload="auto"></audio>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

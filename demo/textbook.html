@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Учебник — Урок 3</title>
+<!-- Demo textbook page (original content) used to render README screenshots. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@600;900&family=Noto+Sans:wght@400;500;700&display=block" />
+<style>
+  :root { --ink: #2a2522; --muted: #7b716b; --red: #c8433a; --red-soft: #fbe9e5; --green: #3f7f5d; --paper: #fffdf8; --line: #eadfd2; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body {
+    width: 1240px; height: 1754px; padding: 72px 96px 70px;
+    font: 400 26px/1.55 "Noto Sans JP", "Noto Sans", sans-serif;
+    position: relative; overflow: hidden;
+  }
+  ruby rt { font-size: 0.5em; color: var(--red); font-weight: 500; }
+  .top { display: flex; align-items: flex-end; gap: 28px; border-bottom: 4px solid var(--ink); padding-bottom: 18px; }
+  .lesson-no { background: var(--red); color: #fff; font: 900 30px "Noto Sans", sans-serif; letter-spacing: .12em; padding: 10px 18px; border-radius: 6px; }
+  .kanji-title { font: 900 92px/1 "Noto Serif JP", serif; letter-spacing: .04em; }
+  .titles { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; }
+  .titles .jp { font: 700 44px/1.1 "Noto Sans JP", sans-serif; }
+  .titles .ru { font: 500 28px/1.2 "Noto Sans", sans-serif; color: var(--muted); }
+  h2 { display: flex; align-items: baseline; gap: 16px; margin: 28px 0 10px; font: 700 34px "Noto Sans", sans-serif; }
+  h2 .badge { background: var(--ink); color: #fff; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; flex: none; }
+  h2 .jp { font: 500 26px "Noto Sans JP"; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 9px 10px; border-bottom: 2px dashed var(--line); vertical-align: middle; }
+  td.jp { font: 700 34px/1.3 "Noto Sans JP"; width: 44%; }
+  td.ro { color: var(--muted); font: italic 400 24px "Noto Sans"; width: 22%; }
+  td.ru { font: 400 26px "Noto Sans"; }
+  .dialog { display: flex; flex-direction: column; gap: 12px; }
+  .line { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: start; }
+  .who { font: 700 26px "Noto Sans JP"; color: #fff; background: var(--green); border-radius: 30px; padding: 6px 0; text-align: center; margin-top: 10px; }
+  .who.t { background: #8a5a9e; }
+  .say { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 6px 22px 8px; }
+  .say .jp { font: 500 32px/1.5 "Noto Sans JP"; }
+  .say .ru { font: 400 22px "Noto Sans"; color: var(--muted); }
+  .grammar { border: 3px solid var(--red); border-radius: 18px; background: var(--red-soft); padding: 16px 30px 18px; }
+  .formula { font: 900 46px/1.3 "Noto Sans JP"; text-align: center; margin: 0 0 4px; }
+  .formula b { color: var(--red); }
+  .formula small { display: block; font: 500 26px "Noto Sans"; color: var(--muted); }
+  .examples { margin: 4px 0 0; padding-left: 36px; font: 500 30px/1.6 "Noto Sans JP"; }
+  .examples span { font: 400 22px "Noto Sans"; color: var(--muted); margin-left: 14px; }
+  .tip { font: 400 23px "Noto Sans"; margin-top: 10px; }
+  .tip b { color: var(--red); }
+  .ex { counter-reset: n; display: flex; flex-direction: column; gap: 8px; }
+  .ex div { font: 500 32px "Noto Sans JP"; }
+  .ex div::before { counter-increment: n; content: counter(n) ")"; font: 700 26px "Noto Sans"; color: var(--muted); margin-right: 14px; }
+  .blank { display: inline-block; width: 230px; border-bottom: 3px solid var(--ink); margin: 0 8px; }
+  .ex span { font: 400 22px "Noto Sans"; color: var(--muted); margin-left: 12px; }
+  .foot { position: absolute; left: 96px; right: 96px; bottom: 42px; display: flex; justify-content: space-between; color: var(--muted); font: 500 22px "Noto Sans"; }
+  .sakura { position: absolute; right: 40px; top: 30px; width: 230px; opacity: .9; }
+  .hanamaru { position: absolute; right: 110px; bottom: 150px; width: 170px; transform: rotate(-12deg); opacity: .85; }
+</style>
+</head>
+<body>
+  <svg class="sakura" viewBox="0 0 230 160" aria-hidden="true">
+    <path d="M10 150 C 70 110, 120 90, 225 20" stroke="#6b4a3a" stroke-width="7" fill="none" stroke-linecap="round" />
+    <path d="M120 92 C 140 70, 150 66, 172 60" stroke="#6b4a3a" stroke-width="5" fill="none" stroke-linecap="round" />
+    <g fill="#f7b6c8" stroke="#e98aa6" stroke-width="2">
+      <g transform="translate(70 112)"><circle r="0" /><path d="M0-18c6-6 14 0 8 8 10-2 12 8 3 11 6 8-4 14-9 7-4 8-14 2-9-6-9-2-6-12 3-10-4-8 4-14 4-10z" /></g>
+      <g transform="translate(175 52) scale(1.2)"><path d="M0-18c6-6 14 0 8 8 10-2 12 8 3 11 6 8-4 14-9 7-4 8-14 2-9-6-9-2-6-12 3-10-4-8 4-14 4-10z" /></g>
+      <g transform="translate(130 84) scale(.9)"><path d="M0-18c6-6 14 0 8 8 10-2 12 8 3 11 6 8-4 14-9 7-4 8-14 2-9-6-9-2-6-12 3-10-4-8 4-14 4-10z" /></g>
+      <g transform="translate(212 26) scale(.7)"><path d="M0-18c6-6 14 0 8 8 10-2 12 8 3 11 6 8-4 14-9 7-4 8-14 2-9-6-9-2-6-12 3-10-4-8 4-14 4-10z" /></g>
+    </g>
+  </svg>
+
+  <header class="top">
+    <div class="lesson-no">УРОК 3</div>
+    <div class="kanji-title"><ruby>挨拶<rt>あいさつ</rt></ruby></div>
+    <div class="titles">
+      <div class="jp">あいさつ</div>
+      <div class="ru">Приветствия и вежливые фразы</div>
+    </div>
+  </header>
+
+  <h2><span class="badge">1</span>Ключевые фразы <span class="jp">キーフレーズ</span></h2>
+  <table>
+    <tr id="p1"><td class="jp">おはようございます</td><td class="ro">ohayō gozaimasu</td><td class="ru">Доброе утро</td></tr>
+    <tr id="p2"><td class="jp">こんにちは</td><td class="ro">konnichiwa</td><td class="ru">Добрый день</td></tr>
+    <tr id="p3"><td class="jp">こんばんは</td><td class="ro">konbanwa</td><td class="ru">Добрый вечер</td></tr>
+    <tr id="p4"><td class="jp"><span id="kw-arigatou">ありがとうございます</span></td><td class="ro">arigatō gozaimasu</td><td class="ru">Большое спасибо</td></tr>
+    <tr id="p5"><td class="jp"><ruby>失礼<rt>しつれい</rt></ruby>します</td><td class="ro">shitsurei shimasu</td><td class="ru">Извините за беспокойство</td></tr>
+  </table>
+
+  <h2><span class="badge">2</span>Диалог <span class="jp"><ruby>会話<rt>かいわ</rt></ruby></span></h2>
+  <div class="dialog">
+    <div class="line" id="d1"><div class="who">アンナ</div><div class="say"><div class="jp"><ruby>田中<rt>たなか</rt></ruby><span id="kw-sensei"><ruby>先生<rt>せんせい</rt></ruby></span>、おはようございます。</div><div class="ru">Доброе утро, учитель Танака.</div></div></div>
+    <div class="line" id="d2"><div class="who t"><ruby>田中<rt>たなか</rt></ruby></div><div class="say"><div class="jp">おはよう、<span id="kw-anna">アンナさん</span>。<span id="kw-samui"><ruby>今日<rt>きょう</rt></ruby>は<ruby>寒<rt>さむ</rt></ruby>いですね</span>。</div><div class="ru">Доброе утро, Анна. Сегодня холодно, да?</div></div></div>
+    <div class="line" id="d3"><div class="who">アンナ</div><div class="say"><div class="jp">そうですね。</div><div class="ru">И правда.</div></div></div>
+  </div>
+
+  <h2><span class="badge">3</span>Грамматика <span class="jp"><ruby>文法<rt>ぶんぽう</rt></ruby></span></h2>
+  <div class="grammar" id="g1">
+    <div class="formula">A <b>は</b> B です<small>«A — это B»</small></div>
+    <ol class="examples">
+      <li>わたし<b>は</b>アンナです。<span>Я — Анна.</span></li>
+      <li><ruby>田中<rt>たなか</rt></ruby>さん<b>は</b><ruby>先生<rt>せんせい</rt></ruby>です。<span>Господин Танака — учитель.</span></li>
+    </ol>
+    <div class="tip">Частица <b>は</b> в этой роли читается как <b>«ва»</b>, а не «ха».</div>
+  </div>
+
+  <h2><span class="badge">4</span>Упражнение <span class="jp">れんしゅう</span></h2>
+  <div class="ex">
+    <div><span class="blank"></span>、<ruby>先生<rt>せんせい</rt></ruby>。<span>(утром)</span></div>
+    <div>わたし<span class="blank" style="width:90px"></span>がくせいです。<span>(частица)</span></div>
+  </div>
+
+  <svg class="hanamaru" viewBox="0 0 200 200" aria-hidden="true">
+    <g fill="none" stroke="#e0483e" stroke-width="7" stroke-linecap="round">
+      <path d="M100 30c40 0 70 30 70 70s-30 70-70 70-70-30-70-70 30-70 70-70z" stroke-dasharray="6 0" />
+      <path d="M100 55c22 0 40 18 40 40s-18 45-40 45-40-20-40-45 18-40 40-40z" />
+      <path d="M100 82c8 0 14 6 14 14s-6 16-14 16-14-7-14-16 6-14 14-14z" />
+    </g>
+  </svg>
+
+  <div class="foot"><span>Японский с нуля · часть 1</span><span>24</span></div>
+</body>
+</html>

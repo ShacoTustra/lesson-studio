@@ -1,0 +1,58 @@
+name: Desktop build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS (Apple Silicon + Intel)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Bundle MediaPipe for offline use
+        run: npm run vendor
+
+      - name: Build .dmg (arm64 + x64, ad-hoc signed)
+        run: npx electron-builder --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify bundles
+        run: |
+          for app in dist/mac*/"Lesson Studio.app"; do
+            echo "== $app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv "$app" 2>&1 | grep -E "^(Identifier|Signature|Format)"
+            plutil -p "$app/Contents/Info.plist" | grep -E "NS(Camera|Microphone|AudioCapture)UsageDescription"
+            npx --yes @electron/asar list "$app/Contents/Resources/app.asar" | grep -E "^/(index.html|vendor/mediapipe/selfie_segmenter_landscape.tflite|demo/textbook.png)$"
+          done
+          ls -lh dist/*.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lesson-studio-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "Lesson Studio ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+          gh release upload "$GITHUB_REF_NAME" dist/*.dmg --clobber
