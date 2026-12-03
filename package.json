@@ -1,7 +1,7 @@
 {
   "name": "lesson-studio",
   "productName": "Lesson Studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Студия записи видеоуроков: экран, камера и звук в одном красивом кадре",
   "author": "ShacoTustra",

@@ -6,7 +6,8 @@
 //  • saving recordings straight to ~/Movies/Lesson Studio without dialogs,
 //  • an always-on-top mini remote, offline assets, no tab throttling.
 import {
-  app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, protocol, session, shell, systemPreferences,
+  app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, powerSaveBlocker, protocol, session, shell,
+  systemPreferences,
 } from 'electron';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -146,6 +147,24 @@ function createWindow() {
     });
     if (choice === 1) event.preventDefault();
   });
+  // If the page process dies (out of memory, a Chromium CHECK…), don't leave a frozen window:
+  // close the recording file so everything written so far is safe, log why, reload the studio.
+  win.webContents.on('render-process-gone', async (_e, details) => {
+    const files = [...openFiles.values()].map((f) => f.file);
+    await logLine({ event: 'render-process-gone', ...details, openFiles: files, metrics: metrics() });
+    for (const id of [...openFiles.keys()]) await closeRecording(id).catch(() => {});
+    if (!win || win.isDestroyed()) return;
+    const saved = files.length ? `\n\nЗапись до этого момента сохранена:\n${files.join('\n')}` : '';
+    await dialog.showMessageBox(win, {
+      type: 'error',
+      message: 'Студия неожиданно перезапускается',
+      detail: `Причина: ${details.reason} (код ${details.exitCode}).${saved}\n\nЖурнал для разработчика: ${logFile()}`,
+      buttons: ['Перезапустить студию'],
+    });
+    win.webContents.reload();
+  });
+  win.webContents.on('unresponsive', () => logLine({ event: 'unresponsive', metrics: metrics() }));
+  win.webContents.on('responsive', () => logLine({ event: 'responsive' }));
   win.on('closed', () => (win = null));
 }
 
@@ -250,6 +269,28 @@ function explainScreenPermission() {
 // ---------- recordings: streamed straight into ~/Movies/Lesson Studio ----------
 const openFiles = new Map();
 let fileSeq = 0;
+
+// ---------- diagnostics log: ~/Library/Logs/Lesson Studio/recording.log on macOS ----------
+const logFile = () => path.join(app.getPath('logs'), 'recording.log');
+let logReady = null;
+async function logLine(entry) {
+  try {
+    logReady ??= fs.mkdir(path.dirname(logFile()), { recursive: true });
+    await logReady;
+    await fs.appendFile(logFile(), `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`);
+  } catch { /* diagnostics must never break recording */ }
+}
+/** Memory per process (MB): browser, renderer(s), GPU… — shows which one grows. */
+function metrics() {
+  return app.getAppMetrics().map((m) => `${m.type}:${Math.round(m.memory.workingSetSize / 1024)}MB`).join(' ');
+}
+
+async function closeRecording(id) {
+  const f = openFiles.get(id);
+  if (!f) return;
+  openFiles.delete(id);
+  await f.handle.close();
+}
 const recordingsDir = () => path.join(app.getPath('videos'), 'Lesson Studio');
 
 async function uniquePath(dir, name) {
@@ -281,11 +322,18 @@ function registerRecordingIpc() {
     if (!f) throw new Error('file is not open');
     await f.handle.write(bytes);
   });
-  ipcMain.handle('rec:close', async (_e, id) => {
-    const f = openFiles.get(id);
-    if (!f) return;
-    openFiles.delete(id);
-    await f.handle.close();
+  ipcMain.handle('rec:close', (_e, id) => closeRecording(id));
+  ipcMain.handle('rec:log', (_e, entry) => logLine({ ...entry, metrics: metrics() }));
+  ipcMain.handle('rec:show-log', () => shell.showItemInFolder(logFile()));
+  // While recording, keep macOS from napping the app (App Nap throttles hidden apps:
+  // timers, encoding and disk writes would slow down behind the textbook window).
+  let blocker = null;
+  ipcMain.handle('rec:keep-awake', (_e, on) => {
+    if (on && blocker === null) blocker = powerSaveBlocker.start('prevent-app-suspension');
+    if (!on && blocker !== null) {
+      powerSaveBlocker.stop(blocker);
+      blocker = null;
+    }
   });
   ipcMain.handle('rec:folder', async () => {
     await fs.mkdir(recordingsDir(), { recursive: true });

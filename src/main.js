@@ -36,6 +36,8 @@ const mini = new MiniPanel({ onAction: handleAction, onKey: onKeyDown });
 let micStream = null;
 let playerUrl = '';
 let countdownActive = false;
+let stopping = false;
+let lastLogAt = 0;
 let savedPath = null;
 
 // expose for debugging from the console
@@ -393,15 +395,14 @@ async function startRecording() {
   const mimeType = pickMimeType();
   const ext = extensionFor(mimeType);
   let fileName = `урок-${stamp()}.${ext}`;
-  let writable = null;
+  let sink = null; // { write(blob), close() }
   savedPath = null;
   if (desktop) {
     try {
       const f = await desktop.recording.open(fileName);
-      writable = {
+      sink = {
         write: async (blob) => desktop.recording.write(f.id, new Uint8Array(await blob.arrayBuffer())),
         close: () => desktop.recording.close(f.id),
-        abort: () => desktop.recording.close(f.id),
       };
       fileName = f.name;
       savedPath = f.path;
@@ -415,7 +416,8 @@ async function startRecording() {
         startIn: 'videos',
         types: [{ description: 'Видео', accept: { [mimeType.split(';')[0] || 'video/webm']: [`.${ext}`] } }],
       });
-      writable = await handle.createWritable();
+      const writable = await handle.createWritable();
+      sink = { write: (blob) => writable.write(blob), close: () => writable.close() };
       fileName = handle.name;
     } catch (e) {
       if (e.name === 'AbortError') return;
@@ -431,13 +433,19 @@ async function startRecording() {
     recorder.start(new MediaStream([videoTrack, mixer.track]), {
       mimeType,
       videoBitsPerSecond: S.rec.bitrate * 1_000_000,
-      writable,
+      sink,
       fileName,
       ownedTracks: [videoTrack],
     });
+    desktop?.recording.keepAwake?.(true);
+    lastLogAt = 0;
+    logRecording('start', {
+      mimeType, bitrate: S.rec.bitrate, fps: S.rec.fps, scene: S.scene, camShape: S.cam.shape, camBg: S.cam.bg,
+      screen: comp.screen ? `${comp.screen.width}x${comp.screen.height}` : null, camera: !!comp.camera, file: fileName,
+    });
   } catch (e) {
     videoTrack.stop();
-    await writable?.abort?.();
+    await sink?.close().catch(() => {});
     toast(`Запись не запустилась: ${e.message}`, 'error');
     return;
   }
@@ -446,8 +454,20 @@ async function startRecording() {
 }
 
 async function stopRecording() {
-  const res = await recorder.stop();
+  if (recorder.state === 'idle' || stopping) return;
+  stopping = true;
+  const duration = Math.round(recorder.elapsed);
+  const written = recorder.writer?.writtenBytes ?? 0;
+  const res = await recorder.stop().finally(() => {
+    stopping = false;
+    desktop?.recording.keepAwake?.(false);
+  });
   if (!res) return;
+  logRecording('stop', {
+    duration,
+    fileMB: Math.round((recorder.writer?.writtenBytes ?? written) / 2 ** 20),
+    error: res.error ? String(res.error.message ?? res.error) : null,
+  });
   const reveal = desktop && res.savedToDisk && savedPath ? { label: 'Показать', run: () => desktop.reveal(savedPath) } : null;
   toast(res.savedToDisk ? `Сохранено: ${res.fileName}` : `Видео скачано: ${res.fileName}`, 'info', 8000, reveal);
   if (res.error) toast(`Были проблемы с записью на диск: ${res.error.message}`, 'error', 8000);
@@ -485,6 +505,50 @@ function updateRecUI() {
 }
 recorder.addEventListener('state', updateRecUI);
 
+// The disk path is watched so a slow or failing disk can never silently eat all memory.
+const mb = (bytes) => `${Math.round(bytes / 1024 / 1024)} МБ`;
+/** Desktop: a line in ~/Library/Logs/Lesson Studio/recording.log (with memory of every process). */
+function logRecording(event, extra = {}) {
+  if (!desktop?.recording.log) return;
+  const w = recorder.writer;
+  desktop.recording.log({
+    event,
+    elapsed: Math.round(recorder.elapsed),
+    writtenMB: w ? Math.round(w.writtenBytes / 2 ** 20) : null,
+    pendingMB: w ? Math.round(w.pendingBytes / 2 ** 20) : null,
+    secondsSinceData: Math.round(recorder.secondsSinceData),
+    chunks: recorder.chunkCount ?? 0,
+    heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 2 ** 20),
+    ...extra,
+  }).catch(() => {});
+}
+
+recorder.addEventListener('backlog', (e) => {
+  logRecording('backlog', { bytes: e.detail.bytes });
+  toast(
+    e.detail.inMemory
+      ? `Запись держится в памяти (${mb(e.detail.bytes)}). Для длинных уроков включите «Писать сразу в файл на диске».`
+      : `Диск не успевает за записью: в памяти ждёт ${mb(e.detail.bytes)}. Если так продолжится, запись остановится и сохранится сама.`,
+    'error',
+    9000,
+  );
+});
+recorder.addEventListener('overload', (e) => {
+  const why = e.detail.reason === 'stall' ? 'видео копилось в памяти и не попадало на диск' : 'диск не успевал';
+  toast(`Запись остановлена, чтобы студия не упала: ${why} (≈${mb(e.detail.bytes)}). Всё записанное сохраняется.`, 'error', 20000);
+  logRecording('overload', { reason: e.detail.reason ?? 'backlog', bytes: e.detail.bytes });
+  stopRecording();
+});
+recorder.addEventListener('stall', (e) => {
+  toast(`Видео ${e.detail.seconds} с не попадает на диск и копится в памяти. Если так продолжится, запись остановится и сохранится сама.`, 'error', 12000);
+  logRecording('stall', e.detail);
+});
+recorder.addEventListener('failure', (e) => {
+  logRecording('failure', { error: String(e.detail.error?.message ?? e.detail.error) });
+  toast(`Не получается писать на диск (${e.detail.error?.message ?? e.detail.error}). Запись остановлена, записанная часть сохранена.`, 'error', 15000);
+  stopRecording();
+});
+
 function updateStatus() {
   const time = formatTime(recorder.elapsed);
   const timer = $('#timer');
@@ -496,6 +560,15 @@ function updateStatus() {
   badge.textContent = seg && needsSegmentation() ? seg[0] : '';
   badge.className = `badge ${seg?.[1] ?? ''}`;
   updateSourcesUI(); // frame size of the shared window can change (window resized)
+  if (recorder.state !== 'idle' && performance.now() - lastLogAt > 30_000) {
+    lastLogAt = performance.now();
+    logRecording('tick');
+  }
+  const w = recorder.writer;
+  $('#recStats').textContent =
+    recorder.state !== 'idle' && w
+      ? `Записано на диск: ${(w.writtenBytes / 1024 ** 3).toFixed(2)} ГБ · ждёт записи: ${Math.round(w.pendingBytes / 1024 ** 2)} МБ`
+      : '';
 }
 setInterval(updateStatus, 250);
 
@@ -817,6 +890,7 @@ if (desktop) {
   desktop.onCommand((action, value) => handleAction(action, value));
   desktop.onPickerRequest(showPicker);
   $('#btnRecFolder').addEventListener('click', () => desktop.openRecordingsFolder());
+  $('#btnRecLog').addEventListener('click', () => desktop.recording.showLog());
 }
 
 if (new URLSearchParams(location.search).has('demo')) toggleDemo();
