@@ -40,11 +40,11 @@ jobs:
           cp -r index.html styles.css src vendor _site/
           cp demo/mascot.js demo/textbook.png _site/demo/
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
